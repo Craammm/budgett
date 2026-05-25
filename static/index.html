@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartBudget Pro - 雲端智慧記帳本</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="stylesheet" href="/static/style.css">
+    <meta name="theme-color" content="#0b0f19">
+</head>
+
+<body>
+
+    <div class="app-bar">
+        <div class="logo">
+            <i class="fa-solid fa-bolt-lightning text-accent"></i>
+            SmartBudget <span class="badge-pro">PRO v2</span>
+        </div>
+        <div class="status-indicator">
+            <span class="pulse-dot"></span> Firebase 連線正常
+        </div>
+    </div>
+
+    <div class="tabs-navigation">
+        <button class="tab-btn active" data-tab="tab-record">
+            <i class="fa-solid fa-wallet"></i> 智慧記帳
+        </button>
+        <button class="tab-btn" data-tab="tab-analytics">
+            <i class="fa-solid fa-chart-pie"></i> 明細與統計
+        </button>
+    </div>
+
+    <div class="main-container">
+
+        <div id="tab-record" class="tab-content active">
+            <div class="grid-two-columns">
+
+                <div class="glass-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-camera-retro header-icon"></i>
+                        <div>
+                            <h3>發票智慧解析</h3>
+                            <p class="subtitle">支援真實 OCR 辨識或一鍵載入極速測試範例</p>
+                        </div>
+                    </div>
+
+                    <div class="demo-buttons">
+                        <button class="btn-demo" data-type="breakfast"><i class="fa-solid fa-mug-saucer"></i>
+                            早餐範例</button>
+                        <button class="btn-demo" data-type="lunch"><i class="fa-solid fa-bowl-food"></i> 午餐範例</button>
+                        <button class="btn-demo" data-type="dinner"><i class="fa-solid fa-utensils"></i> 晚餐範例</button>
+                        <button class="btn-demo" data-type="mixed"><i class="fa-solid fa-basket-shopping"></i>
+                            綜合範例</button>
+                    </div>
+
+                    <div class="drop-zone" id="invoice-drop-zone">
+                        <div class="drop-zone-prompt">
+                            <i class="fa-solid fa-cloud-arrow-up upload-big-icon"></i>
+                            <p>拖放發票影像至此或 <span class="highlight-text">點擊選取檔案</span></p>
+                            <span class="file-limits">支援 JPG, PNG 格式圖片</span>
+                        </div>
+                        <input type="file" id="invoice-file-input" accept="image/*" style="display: none;">
+
+                        <div class="laser-scanner-overlay hidden" id="laser-scanner">
+                            <div class="laser-line"></div>
+                            <div class="scanner-text">
+                                <i class="fa-solid fa-arrows-spin fa-spin"></i>
+                                <span id="scanner-status-text">AI OCR 智慧核心辨識中...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-pen-to-square header-icon"></i>
+                        <div>
+                            <h3>消費資料確認</h3>
+                            <p class="subtitle">可手動輸入或微調智慧發票解析出的數據</p>
+                        </div>
+                    </div>
+
+                    <div class="form-body">
+                        <div class="form-group">
+                            <label for="category"><i class="fa-solid fa-tags"></i> 消費類別</label>
+                            <select id="category">
+                                <option value="早餐">早餐 (Breakfast)</option>
+                                <option value="午餐">午餐 (Lunch)</option>
+                                <option value="晚餐" selected>晚餐 (Dinner)</option>
+                                <option value="其他">其他 (Others)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="detail"><i class="fa-solid fa-asterisk"></i> 項目明細</label>
+                            <input type="text" id="detail" placeholder="例如: 麥當勞大麥克餐, 頂級沙朗牛排">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="amount"><i class="fa-solid fa-circle-dollar-to-slot"></i> 消費金額</label>
+                            <input type="number" id="amount" placeholder="NT$ 輸入新台幣金額">
+                        </div>
+
+                        <div class="form-actions">
+                            <button id="btn-save" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i>
+                                確認儲存至雲端</button>
+                            <button id="btn-clear" class="btn-secondary"><i class="fa-solid fa-trash-can"></i>
+                                清空</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div id="toast-notification" class="toast hidden">✓ 記帳資料已成功同步至 Firebase 雲端資料庫</div>
+        </div>
+
+        <div id="tab-analytics" class="tab-content">
+
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-info">
+                        <span class="title">總支出金額</span>
+                        <span class="value" id="metric-total-cost">$0</span>
+                    </div>
+                    <div class="metric-icon bg-cyan"><i class="fa-solid fa-money-bill-wave"></i></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-info">
+                        <span class="title">記帳筆數</span>
+                        <span class="value" id="metric-total-count">0 筆</span>
+                    </div>
+                    <div class="metric-icon bg-orange"><i class="fa-solid fa-receipt"></i></div>
+                </div>
+            </div>
+
+            <div class="grid-two-columns margin-top-25">
+                <div class="glass-card">
+                    <div class="card-title-mini">支出類別佔比 (Donut Chart)</div>
+                    <div class="chart-container">
+                        <canvas id="donutChartCanvas"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <div class="card-title-mini">每日消費趨勢波動 (Bar Chart)</div>
+                    <div class="chart-container">
+                        <canvas id="barChartCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card margin-top-25">
+                <div class="table-toolbar">
+                    <h3><i class="fa-solid fa-list-check"></i> 消費明細管理</h3>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="table-search-input" placeholder="搜尋明細或金額...">
+                    </div>
+                </div>
+
+                <div class="table-responsive-wrapper">
+                    <table id="expenses-data-table">
+                        <thead>
+                            <tr>
+                                <th>消費日期</th>
+                                <th>類別標籤</th>
+                                <th>項目明細</th>
+                                <th>金額</th>
+                                <th>後台操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <details class="compatibility-foldout">
+                <summary><i class="fa-solid fa-code"></i> 檢視向後相容原始 JSON 陣列串輸出 (相容舊規格)</summary>
+                <pre id="compatibility-raw-json">[ ]</pre>
+            </details>
+        </div>
+
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
